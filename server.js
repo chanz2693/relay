@@ -10,7 +10,7 @@ w.handleUpgrade(q,k,h,x=>{x.u=u;x.a=q.url.includes('/agent');w.emit('connection'
 w.on('connection',x=>{const u=x.u;
 if(x.a){const i=u.searchParams.get('id');A.set(i,x);console.log('agent online',i);
 bc({t:'meta',id:i,on:true});
-x.on('message',m=>{try{const j=JSON.parse(m);if(j.t==='hello'){bc({t:'meta',id:i,on:true,model:j.model});return}}catch(e){}V.forEach(v=>{if(v.readyState===1)v.send(m.toString())})});
+x.on('message',m=>{try{const j=JSON.parse(m);if(j.t==='hello'){bc({t:'meta',id:i,on:true,model:j.model});return}}catch(e){}V.forEach(v=>{if(v.readyState===1)v.send(m.toString())});if(x.readyState===1)x.send('{"t":"ack"}')});
 x.on('close',(c,rd)=>{if(A.get(i)===x)A.delete(i);console.log('agent off',i,c,rd?rd.toString():'');bc({t:'meta',id:i,on:false})})}
 else{V.add(x);A.forEach((a,id)=>{if(x.readyState===1)x.send(JSON.stringify({t:'meta',id,on:true}))});
 x.on('message',m=>{try{const j=JSON.parse(m);const a=A.get(j.id);if(a&&a.readyState===1)a.send(m.toString())}catch(e){}});
