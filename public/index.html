@@ -12,13 +12,15 @@ select{background:#141a21;color:#ddd;border:1px solid #22303d;padding:6px;border
 const T=new URLSearchParams(location.search).get('token')||'';let ws,mir=0,cam=0;
 const s=document.getElementById('s'),dev=document.getElementById('dev');
 const id=()=>dev.value;
-function cn(){ws=new WebSocket(`wss://${location.host}/view?token=${T}`);
-ws.onmessage=e=>{const j=JSON.parse(e.data);
+function cn(){ws=new WebSocket(`wss://${location.host}/view?token=${T}`);ws.binaryType='arraybuffer';
+ws.onmessage=e=>{if(typeof e.data!=='string'){const a=new Uint8Array(e.data),k=a[0];
+ const u=URL.createObjectURL(new Blob([a.subarray(1)],{type:k===1?'image/webp':'image/jpeg'}));
+ const el=k===1?s:document.getElementById('c'),t=new Image();
+ t.onload=()=>{if(el._u)URL.revokeObjectURL(el._u);el._u=u;el.src=u};t.src=u;return}
+ const j=JSON.parse(e.data);
 if(j.t==='meta'){let o=[...dev.options].find(x=>x.value===j.id);
  if(!o){o=new Option((j.model||j.id)+' — '+j.id,j.id);dev.add(o)}
- o.text=(j.model||j.id)+(j.on?'':' (offline)');return}
-if(j.t==='frame'){const u='data:image/jpeg;base64,'+j.d,t=new Image();t.onload=()=>s.src=u;t.src=u}
-if(j.t==='cam'){const u='data:image/jpeg;base64,'+j.d,t=new Image();t.onload=()=>document.getElementById('c').src=u;t.src=u}};
+ o.text=(j.model||j.id)+(j.on?'':' (offline)');return}};
 ws.onclose=()=>setTimeout(cn,2000)}cn();
 const sd=(c,x={})=>{if(id())ws.send(JSON.stringify({t:'cmd',id:id(),c,...x}))};
 m.onclick=()=>{mir=!mir;cam=0;sd(mir?'mirror_on':'mirror_off');if(!mir){s.removeAttribute('src');document.getElementById('c').removeAttribute('src')}};
