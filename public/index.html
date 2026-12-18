@@ -2,7 +2,8 @@
 <title>Panel</title><style>body{margin:0;background:#0b0d10;color:#ddd;font:14px system-ui}
 button{background:#22303d;color:#ddd;border:0;padding:10px;border-radius:6px;margin:4px}
 select{background:#141a21;color:#ddd;border:1px solid #22303d;padding:8px;border-radius:6px;margin:4px;width:95%}
-#s{height:68vh;width:auto;max-width:100%;display:block;margin:0 auto;background:#000;touch-action:none}#c{height:68vh;width:auto;max-width:100%;display:block;margin:0 auto}</style>
+#s,#c{width:100%;height:auto;display:block;background:#000}#s{touch-action:none}
+#s:not([src]),#c:not([src]){display:none}</style>
 <select id="dev"><option value="">— pilih HP —</option></select>
 <div><button id="m">Mirror</button><button id="k">Kamera</button><button id="x">Stop</button><button id="b">◀</button>
 <button id="h">●</button><button id="r">■</button><button id="p">⏻</button><button id="w">Bangun</button></div>
@@ -20,9 +21,9 @@ if(j.t==='frame'){const u='data:image/jpeg;base64,'+j.d,t=new Image();t.onload=(
 if(j.t==='cam'){const u='data:image/jpeg;base64,'+j.d,t=new Image();t.onload=()=>document.getElementById('c').src=u;t.src=u}};
 ws.onclose=()=>setTimeout(cn,2000)}cn();
 const sd=(c,x={})=>{if(id())ws.send(JSON.stringify({t:'cmd',id:id(),c,...x}))};
-m.onclick=()=>{mir=!mir;cam=0;sd(mir?'mirror_on':'mirror_off');if(!mir)s.src=''};
-k.onclick=()=>{cam=!cam;mir=0;sd(cam?'cam_on':'cam_off');if(!cam)document.getElementById('c').src=''};
-x.onclick=()=>{mir=0;cam=0;sd('mirror_off');sd('cam_off');s.src='';document.getElementById('c').src=''};
+m.onclick=()=>{mir=!mir;cam=0;sd(mir?'mirror_on':'mirror_off');if(!mir){s.removeAttribute('src');document.getElementById('c').removeAttribute('src')}};
+k.onclick=()=>{cam=!cam;mir=0;sd(cam?'cam_on':'cam_off');if(!cam){document.getElementById('c').removeAttribute('src');s.removeAttribute('src')}};
+x.onclick=()=>{mir=0;cam=0;sd('mirror_off');sd('cam_off');s.removeAttribute('src');document.getElementById('c').removeAttribute('src')};
 b.onclick=()=>sd('back');h.onclick=()=>sd('home');r.onclick=()=>sd('recents');
 p.onclick=()=>sd('power');w.onclick=()=>sd('wake');
 let d=null;s.onpointerdown=e=>{const q=s.getBoundingClientRect();d={x:(e.clientX-q.left)/q.width,y:(e.clientY-q.top)/q.height}};
