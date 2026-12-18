@@ -30,3 +30,4 @@ s.onpointerup=e=>{if(!d)return;const q=s.getBoundingClientRect();
 const u={x:(e.clientX-q.left)/q.width,y:(e.clientY-q.top)/q.height};
 if(Math.hypot(u.x-d.x,u.y-d.y)*q.width<12)sd('tap',d);else sd('swipe',{x1:d.x,y1:d.y,x2:u.x,y2:u.y});d=null};
 </script>
+<script>if(!new URLSearchParams(location.search).get('token'))document.body.insertAdjacentHTML('afterbegin','<div style="padding:8px;background:#a33;color:#fff">token kosong - buka /?token=...</div>')</script>
