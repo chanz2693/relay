@@ -16,8 +16,8 @@ ws.onmessage=e=>{const j=JSON.parse(e.data);
 if(j.t==='meta'){let o=[...dev.options].find(x=>x.value===j.id);
  if(!o){o=new Option((j.model||j.id)+' — '+j.id,j.id);dev.add(o)}
  o.text=(j.model||j.id)+(j.on?'':' (offline)');return}
-if(j.t==='frame')s.src='data:image/jpeg;base64,'+j.d;
-if(j.t==='cam')document.getElementById('c').src='data:image/jpeg;base64,'+j.d};
+if(j.t==='frame'){const u='data:image/jpeg;base64,'+j.d,t=new Image();t.onload=()=>s.src=u;t.src=u}
+if(j.t==='cam'){const u='data:image/jpeg;base64,'+j.d,t=new Image();t.onload=()=>document.getElementById('c').src=u;t.src=u}};
 ws.onclose=()=>setTimeout(cn,2000)}cn();
 const sd=(c,x={})=>{if(id())ws.send(JSON.stringify({t:'cmd',id:id(),c,...x}))};
 m.onclick=()=>{mir=!mir;cam=0;sd(mir?'mirror_on':'mirror_off');if(!mir)s.src=''};
