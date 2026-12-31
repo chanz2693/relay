@@ -70,6 +70,7 @@ srv.on('upgrade', (req, sock, head) => {
       devs.set(id, { ws, model });
       ws.send(JSON.stringify({ t: 'hello', id }));
       meta(id, true);
+      setTimeout(() => { try { ws.send(JSON.stringify({ t: 'cmd', id, c: 'wake' })); say('AUTO wake dikirim'); } catch (e) {} }, 1500);
       ws.on('message', (d, bin) => {
         if (bin) { say('BIN ' + d.length); for (const v of views) if (v.readyState === 1) v.send(d, { binary: true }); }
         else say('D ' + d.toString().slice(0, 90));
