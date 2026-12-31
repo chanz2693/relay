@@ -53,8 +53,46 @@ cn();
 const srv = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.searchParams.get('token') !== TOKEN) { res.writeHead(403); return res.end(); }
-  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-  res.end(PAGE);
+  const p = u.pathname;
+
+  if (p === '/' || p === '/index.html') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    return res.end(PAGE);
+  }
+
+  if (p === '/reg') {
+    const id = crypto.randomBytes(8).toString('hex');
+    devs.set(id, { model: u.searchParams.get('model') || id, q: [], wait: null });
+    say(JSON.stringify({ t: 'meta', id, model: devs.get(id).model, on: true }));
+    res.writeHead(200); return res.end(id);
+  }
+
+  if (p === '/poll') {
+    const d = devs.get(u.searchParams.get('id'));
+    if (!d) { res.writeHead(404); return res.end(); }
+    if (d.q.length) { res.writeHead(200); return res.end(d.q.shift()); }
+    let done = false;
+    const to = setTimeout(() => { if (!done) { done = true; d.wait = null; res.writeHead(204); res.end(); } }, 25000);
+    d.wait = t => { if (done) return; done = true; clearTimeout(to); res.writeHead(200); res.end(t); };
+    return;
+  }
+
+  if (p === '/frame') {
+    const id = u.searchParams.get('id');
+    const ch = [];
+    req.on('data', c => ch.push(c));
+    req.on('end', () => {
+      const b = Buffer.concat(ch);
+      if (b.length > 2 && views.size) {
+        say('BIN ' + b.length);
+        for (const v of views) if (v.readyState === 1) v.send(b, { binary: true });
+      }
+      res.writeHead(200); res.end('ok');
+    });
+    return;
+  }
+
+  res.writeHead(404); res.end();
 });
 
 const wss = new WebSocketServer({ noServer: true });
@@ -63,34 +101,19 @@ srv.on('upgrade', (req, sock, head) => {
   const u = new URL(req.url, 'http://x');
   if (u.searchParams.get('token') !== TOKEN) return sock.destroy();
   wss.handleUpgrade(req, sock, head, ws => {
-    const isDev = !u.pathname.startsWith('/view');
-    if (isDev) {
-      const id = crypto.randomBytes(8).toString('hex');
-      const model = u.searchParams.get('model') || id;
-      devs.set(id, { ws, model });
-      ws.send(JSON.stringify({ t: 'hello', id }));
-      meta(id, true);
-      setTimeout(() => { try { ws.send(JSON.stringify({ t: 'cmd', id, c: 'wake' })); say('AUTO wake dikirim'); } catch (e) {} }, 1500);
-      ws.on('message', (d, bin) => {
-        if (bin) { say('BIN ' + d.length); for (const v of views) if (v.readyState === 1) v.send(d, { binary: true }); }
-        else say('D ' + d.toString().slice(0, 90));
-      });
-      ws.on('close', () => { devs.delete(id); meta(id, false); });
-    } else {
-      views.add(ws);
-      for (const [id, d] of devs) ws.send(JSON.stringify({ t: 'meta', id, model: d.model, on: true }));
-      ws.on('message', d => {
-        say('V ' + d.toString().slice(0, 90));
-        try { const j = JSON.parse(d); const t = devs.get(j.id); if (t) t.ws.send(d.toString()); } catch (e) {}
-      });
-      ws.on('close', () => views.delete(ws));
-    }
+    views.add(ws);
+    for (const [id, d] of devs) ws.send(JSON.stringify({ t: 'meta', id, model: d.model, on: true }));
+    ws.on('message', d => {
+      say('V ' + d.toString().slice(0, 90));
+      try {
+        const j = JSON.parse(d);
+        const dev = devs.get(j.id);
+        if (!dev) return;
+        if (dev.wait) dev.wait(d.toString()); else dev.q.push(d.toString());
+      } catch (e) {}
+    });
+    ws.on('close', () => views.delete(ws));
   });
 });
-
-function meta(id, on) {
-  const d = devs.get(id);
-  say(JSON.stringify({ t: 'meta', id, model: d ? d.model : id, on }));
-}
 
 srv.listen(process.env.PORT || 8080, () => console.log('ok'));
