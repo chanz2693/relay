@@ -32,6 +32,7 @@ w.onmessage=e=>{
   vv.onload=()=>URL.revokeObjectURL(u);vv.src=u;return;}
  let j={};try{j=JSON.parse(e.data)}catch(_){}
  if(j.t!='meta'){st.textContent=e.data.slice(0,300);return}
+ if(j.on)for(const o2 of[...dv.options])if(o2.value&&o2.value!==j.id&&o2.text===j.model)dv.remove(o2.value);
  let o=[...dv.options].find(x=>x.value==j.id);
  if(!o&&j.on){o=new Option(j.model,j.id);dv.add(o)}
  if(o){o.text=j.model+(j.on?'':' (off)');o.disabled=!j.on}
