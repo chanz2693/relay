@@ -76,7 +76,7 @@ const srv = http.createServer((req, res) => {
     if (d.q.length) { res.writeHead(200); return res.end(d.q.shift()); }
     let done = false;
     const to = setTimeout(() => { if (!done) { done = true; d.wait = null; res.writeHead(204); res.end(); } }, 25000);
-    d.wait = t => { if (done) return; done = true; clearTimeout(to); res.writeHead(200); res.end(t); };
+    d.wait = t => { if (done) return; done = true; d.wait = null; clearTimeout(to); res.writeHead(200); res.end(t); };
     return;
   }
 
@@ -111,7 +111,7 @@ srv.on('upgrade', (req, sock, head) => {
         const j = JSON.parse(d);
         const dev = devs.get(j.id);
         if (!dev) return;
-        if (dev.wait) dev.wait(d.toString()); else dev.q.push(d.toString());
+        if (dev.wait) { const w = dev.wait; dev.wait = null; w(d.toString()); } else dev.q.push(d.toString());
       } catch (e) {}
     });
     ws.on('close', () => views.delete(ws));
