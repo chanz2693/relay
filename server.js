@@ -8,7 +8,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 body{margin:0;background:#0b0d10;color:#ddd;font:13px system-ui}
 select,button{background:#22303d;color:#ddd;border:0;padding:8px;border-radius:6px;margin:3px}
 select{width:96%}
-#s,#c{width:100%;display:block;background:#000}
+#s,#c{width:100%;display:block;background:#000;min-height:60px}
 #st{padding:6px;color:#888}
 </style></head><body>
 <select id="d"><option value="">- pilih -</option></select>
@@ -20,12 +20,13 @@ select{width:96%}
 <script>
 const T=new URLSearchParams(location.search).get('token')||'';
 const U=(location.protocol=='https:'?'wss://':'ws://')+location.host+'/view?token='+T;
-let w,dv=document.getElementById('d'),st=document.getElementById('st');
+let w,dv=document.getElementById('d'),st=document.getElementById('st'),nb=0;
 function cn(){w=new WebSocket(U);w.binaryType='arraybuffer';
 w.onopen=()=>st.textContent='terhubung';
 w.onclose=()=>{st.textContent='terputus';setTimeout(cn,2000)};
 w.onmessage=e=>{
  if(typeof e.data!='string'){
+  nb++;st.textContent='frame '+nb;
   const a=new Uint8Array(e.data);const u=URL.createObjectURL(new Blob([a.subarray(1)]));
   const el=a[0]==1?document.getElementById('s'):document.getElementById('c');
   el.onload=()=>URL.revokeObjectURL(u);el.src=u;return;}
@@ -65,19 +66,24 @@ srv.on('upgrade', (req, sock, head) => {
       const id = crypto.randomBytes(8).toString('hex');
       const model = u.searchParams.get('model') || id;
       devs.set(id, { ws, model });
+      console.log('DEV_ON', id, model, u.pathname);
       ws.send(JSON.stringify({ t: 'hello', id }));
       meta(id, true);
       ws.on('message', (d, bin) => {
-        if (bin) for (const v of views) if (v.readyState === 1) v.send(d, { binary: true });
+        if (bin) { console.log('BIN', d.length, views.size); for (const v of views) if (v.readyState === 1) v.send(d, { binary: true }); }
+        else console.log('TXT', d.toString().slice(0, 80));
       });
-      ws.on('close', () => { devs.delete(id); meta(id, false); });
+      ws.on('close', () => { console.log('DEV_OFF', id); devs.delete(id); meta(id, false); });
+      ws.on('error', e => console.log('DEV_ERR', e.message));
     } else {
       views.add(ws);
+      console.log('VIEW_ON', views.size);
       for (const [id, d] of devs) ws.send(JSON.stringify({ t: 'meta', id, model: d.model, on: true }));
       ws.on('message', d => {
+        console.log('CMD', d.toString().slice(0, 80));
         try { const j = JSON.parse(d); const t = devs.get(j.id); if (t) t.ws.send(d.toString()); } catch (e) {}
       });
-      ws.on('close', () => views.delete(ws));
+      ws.on('close', () => { console.log('VIEW_OFF'); views.delete(ws); });
     }
   });
 });
