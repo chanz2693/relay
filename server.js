@@ -36,6 +36,7 @@ w.onmessage=e=>{
  let o=[...dv.options].find(x=>x.value==j.id);
  if(!o&&j.on){o=new Option(j.model,j.id);dv.add(o)}
  if(o){o.text=j.model+(j.on?'':' (off)');o.disabled=!j.on}
+ if(!dv.value&&j.on)dv.value=j.id;
 };
 w.onerror=()=>{}}
 function c(n,x){if(!dv.value||w.readyState!=1)return;w.send(JSON.stringify(Object.assign({t:'cmd',id:dv.value,c:n},x||{})))}
@@ -61,9 +62,11 @@ const srv = http.createServer((req, res) => {
   }
 
   if (p === '/reg') {
+    const model = u.searchParams.get('model') || 'hp';
+    for (const [k, v] of devs) if (v.model === model) devs.delete(k);
     const id = crypto.randomBytes(8).toString('hex');
-    devs.set(id, { model: u.searchParams.get('model') || id, q: [], wait: null });
-    say(JSON.stringify({ t: 'meta', id, model: devs.get(id).model, on: true }));
+    devs.set(id, { model, q: [], wait: null });
+    say(JSON.stringify({ t: 'meta', id, model, on: true }));
     res.writeHead(200); return res.end(id);
   }
 
@@ -78,7 +81,6 @@ const srv = http.createServer((req, res) => {
   }
 
   if (p === '/frame') {
-    const id = u.searchParams.get('id');
     const ch = [];
     req.on('data', c => ch.push(c));
     req.on('end', () => {
