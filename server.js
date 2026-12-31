@@ -31,7 +31,7 @@ w.onmessage=e=>{
   const u=URL.createObjectURL(new Blob([new Uint8Array(e.data).subarray(1)]));
   vv.onload=()=>URL.revokeObjectURL(u);vv.src=u;return;}
  let j={};try{j=JSON.parse(e.data)}catch(_){}
- if(j.t!='meta'){st.textContent=e.data.slice(0,140);return}
+ if(j.t!='meta'){st.textContent=e.data.slice(0,300);return}
  let o=[...dv.options].find(x=>x.value==j.id);
  if(!o&&j.on){o=new Option(j.model,j.id);dv.add(o)}
  if(o){o.text=j.model+(j.on?'':' (off)');o.disabled=!j.on}
@@ -89,6 +89,16 @@ const srv = http.createServer((req, res) => {
         say('BIN ' + b.length);
         for (const v of views) if (v.readyState === 1) v.send(b, { binary: true });
       }
+      res.writeHead(200); res.end('ok');
+    });
+    return;
+  }
+
+  if (p === '/log') {
+    const ch = [];
+    req.on('data', c => ch.push(c));
+    req.on('end', () => {
+      say('L ' + Buffer.concat(ch).toString().slice(0, 400));
       res.writeHead(200); res.end('ok');
     });
     return;
