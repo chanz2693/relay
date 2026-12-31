@@ -9,7 +9,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 body{margin:0;background:#0b0d10;color:#ddd;font:13px system-ui}
 select,button{background:#22303d;color:#ddd;border:0;padding:8px;border-radius:6px;margin:3px}
 select{width:96%}
-#s,#c{width:100%;display:block;background:#000;min-height:60px}
+#v{width:100%;display:block;background:#000;min-height:70px}
 #st{padding:6px;color:#8f8;font:11px monospace;word-break:break-all}
 </style></head><body>
 <select id="d"><option value="">- pilih -</option></select>
@@ -17,20 +17,19 @@ select{width:96%}
 <button onclick="c('back')">&#9664;</button><button onclick="c('home')">&#9679;</button>
 <button onclick="c('recents')">&#9632;</button><button onclick="c('power')">&#9211;</button>
 <button onclick="c('wake')">Bangun</button></div>
-<img id="s"><img id="c"><div id="st">-</div>
+<img id="v"><div id="st">-</div>
 <script>
 const T=new URLSearchParams(location.search).get('token')||'';
 const U=(location.protocol=='https:'?'wss://':'ws://')+location.host+'/view?token='+T;
-let w,dv=document.getElementById('d'),st=document.getElementById('st'),nb=0;
+let w,dv=document.getElementById('d'),st=document.getElementById('st'),vv=document.getElementById('v'),nb=0;
 function cn(){w=new WebSocket(U);w.binaryType='arraybuffer';
 w.onopen=()=>st.textContent='terhubung';
 w.onclose=()=>{st.textContent='terputus';setTimeout(cn,2000)};
 w.onmessage=e=>{
  if(typeof e.data!='string'){
   nb++;st.textContent='BIN '+nb;
-  const a=new Uint8Array(e.data);const u=URL.createObjectURL(new Blob([a.subarray(1)]));
-  const el=a[0]==1?document.getElementById('s'):document.getElementById('c');
-  el.onload=()=>URL.revokeObjectURL(u);el.src=u;return;}
+  const u=URL.createObjectURL(new Blob([new Uint8Array(e.data).subarray(1)]));
+  vv.onload=()=>URL.revokeObjectURL(u);vv.src=u;return;}
  let j={};try{j=JSON.parse(e.data)}catch(_){}
  if(j.t!='meta'){st.textContent=e.data.slice(0,140);return}
  let o=[...dv.options].find(x=>x.value==j.id);
@@ -40,10 +39,11 @@ w.onmessage=e=>{
 };
 w.onerror=()=>{}}
 function c(n,x){if(!dv.value||w.readyState!=1)return;w.send(JSON.stringify(Object.assign({t:'cmd',id:dv.value,c:n},x||{})))}
-document.getElementById('m').onclick=()=>c('mirror_on');
-document.getElementById('k').onclick=()=>c('cam_on');
-document.getElementById('x').onclick=()=>{c('mirror_off');c('cam_off')};
-const s=document.getElementById('s');let dn=null;
+function sw(n){const off=n==='cam_on'?'mirror_off':'cam_off';c(off);setTimeout(()=>c(n),150)}
+document.getElementById('m').onclick=()=>sw('mirror_on');
+document.getElementById('k').onclick=()=>sw('cam_on');
+document.getElementById('x').onclick=()=>{c('mirror_off');c('cam_off');vv.removeAttribute('src');st.textContent='stop'};
+const s=vv;let dn=null;
 s.onpointerdown=e=>{const r=s.getBoundingClientRect();dn={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};};
 s.onpointerup=e=>{if(!dn)return;const r=s.getBoundingClientRect();
  const u={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};
