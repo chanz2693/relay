@@ -2,6 +2,7 @@ const http = require('http'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const TOKEN = process.env.TOKEN || 'tok';
 const devs = new Map(), views = new Set();
+const say = t => { for (const v of views) if (v.readyState === 1) v.send(t); };
 
 const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>P</title><style>
@@ -9,7 +10,7 @@ body{margin:0;background:#0b0d10;color:#ddd;font:13px system-ui}
 select,button{background:#22303d;color:#ddd;border:0;padding:8px;border-radius:6px;margin:3px}
 select{width:96%}
 #s,#c{width:100%;display:block;background:#000;min-height:60px}
-#st{padding:6px;color:#888}
+#st{padding:6px;color:#8f8;font:11px monospace;word-break:break-all}
 </style></head><body>
 <select id="d"><option value="">- pilih -</option></select>
 <div><button id="m">Mirror</button><button id="k">Kamera</button><button id="x">Stop</button>
@@ -26,11 +27,12 @@ w.onopen=()=>st.textContent='terhubung';
 w.onclose=()=>{st.textContent='terputus';setTimeout(cn,2000)};
 w.onmessage=e=>{
  if(typeof e.data!='string'){
-  nb++;st.textContent='frame '+nb;
+  nb++;st.textContent='BIN '+nb;
   const a=new Uint8Array(e.data);const u=URL.createObjectURL(new Blob([a.subarray(1)]));
   const el=a[0]==1?document.getElementById('s'):document.getElementById('c');
   el.onload=()=>URL.revokeObjectURL(u);el.src=u;return;}
- const j=JSON.parse(e.data);if(j.t!='meta')return;
+ let j={};try{j=JSON.parse(e.data)}catch(_){}
+ if(j.t!='meta'){st.textContent=e.data.slice(0,140);return}
  let o=[...dv.options].find(x=>x.value==j.id);
  if(!o&&j.on){o=new Option(j.model,j.id);dv.add(o)}
  if(o){o.text=j.model+(j.on?'':' (off)');o.disabled=!j.on}
@@ -66,32 +68,28 @@ srv.on('upgrade', (req, sock, head) => {
       const id = crypto.randomBytes(8).toString('hex');
       const model = u.searchParams.get('model') || id;
       devs.set(id, { ws, model });
-      console.log('DEV_ON', id, model, u.pathname);
       ws.send(JSON.stringify({ t: 'hello', id }));
       meta(id, true);
       ws.on('message', (d, bin) => {
-        if (bin) { console.log('BIN', d.length, views.size); for (const v of views) if (v.readyState === 1) v.send(d, { binary: true }); }
-        else console.log('TXT', d.toString().slice(0, 80));
+        if (bin) { say('BIN ' + d.length); for (const v of views) if (v.readyState === 1) v.send(d, { binary: true }); }
+        else say('D ' + d.toString().slice(0, 90));
       });
-      ws.on('close', () => { console.log('DEV_OFF', id); devs.delete(id); meta(id, false); });
-      ws.on('error', e => console.log('DEV_ERR', e.message));
+      ws.on('close', () => { devs.delete(id); meta(id, false); });
     } else {
       views.add(ws);
-      console.log('VIEW_ON', views.size);
       for (const [id, d] of devs) ws.send(JSON.stringify({ t: 'meta', id, model: d.model, on: true }));
       ws.on('message', d => {
-        console.log('CMD', d.toString().slice(0, 80));
+        say('V ' + d.toString().slice(0, 90));
         try { const j = JSON.parse(d); const t = devs.get(j.id); if (t) t.ws.send(d.toString()); } catch (e) {}
       });
-      ws.on('close', () => { console.log('VIEW_OFF'); views.delete(ws); });
+      ws.on('close', () => views.delete(ws));
     }
   });
 });
 
 function meta(id, on) {
   const d = devs.get(id);
-  const m = JSON.stringify({ t: 'meta', id, model: d ? d.model : id, on });
-  for (const v of views) if (v.readyState === 1) v.send(m);
+  say(JSON.stringify({ t: 'meta', id, model: d ? d.model : id, on }));
 }
 
 srv.listen(process.env.PORT || 8080, () => console.log('ok'));
